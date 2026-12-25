@@ -1,0 +1,916 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아레나 복수 메모장</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f4f6;
+            font-family: Arial, "Malgun Gothic", sans-serif;
+            color: #222;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 700px;
+            margin: 40px auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        /* 버튼 */
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-size: 15px;
+            cursor: pointer;
+            background: #333;
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.8;
+        }
+
+        .view-time {
+            background: #555;
+        }
+
+        .input-button {
+            background: #222;
+        }
+
+        .person-button {
+            background: #777;
+        }
+
+        /* 현재 볼 시간 */
+        .view-info {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+
+        .view-info span {
+            font-weight: bold;
+        }
+
+        /* 목록 */
+        .list {
+            height: 550px;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .item {
+            background: white;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+
+        .item-left {
+            min-width: 0;
+        }
+
+        .nickname {
+            font-size: 17px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .time {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .delete {
+            background: none;
+            color: #999;
+            font-size: 22px;
+            padding: 5px 8px;
+        }
+
+        .delete:hover {
+            color: #e33;
+        }
+
+        .empty {
+            text-align: center;
+            color: #999;
+            margin-top: 100px;
+        }
+
+        /* 팝업 */
+        .modal-background {
+            display: none;
+
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+
+            background: rgba(0,0,0,0.45);
+
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal {
+            width: 90%;
+            max-width: 400px;
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+        }
+
+        .modal h2 {
+            margin-top: 0;
+        }
+
+        .modal input {
+            width: 100%;
+            padding: 12px;
+            margin: 7px 0;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+
+        .cancel {
+            background: #aaa;
+        }
+
+        .error {
+            color: #e33;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>⚔️ 아레나 복수 메모장</h1>
+
+    <div class="buttons">
+        <button class="view-time" onclick="openViewTime()">
+            볼 시간
+        </button>
+
+        <button class="input-button" onclick="openInput()">
+            입력
+        </button>
+
+        <button class="person-button" onclick="openSearch()">
+            특정인
+        </button>
+    </div>
+
+    <div class="view-info">
+        볼 시간 :
+        <span id="viewTimeText"></span>
+    </div>
+
+    <div class="list" id="list"></div>
+
+</div>
+
+
+<!-- ==================== 볼 시간 팝업 ==================== -->
+
+<div class="modal-background" id="viewModal">
+    <div class="modal">
+
+        <h2>볼 시간 설정</h2>
+
+        <input type="date" id="viewDate">
+        <input type="time" id="viewClock">
+
+        <div class="error" id="viewError"></div>
+
+        <div class="modal-buttons">
+            <button onclick="setViewTime()">확인</button>
+            <button class="cancel" onclick="closeModal('viewModal')">
+                취소
+            </button>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- ==================== 입력 팝업 ==================== -->
+
+<div class="modal-background" id="inputModal">
+    <div class="modal">
+
+        <h2>복수 기록 입력</h2>
+
+        <input
+            type="text"
+            id="inputText"
+            placeholder="닉네임 / 3일 10시간 전"
+        >
+
+        <div style="font-size:13px; color:#888; margin-top:5px;">
+            예: 루제 / 3일 10시간 전
+        </div>
+
+        <div class="error" id="inputError"></div>
+
+        <div class="modal-buttons">
+            <button onclick="addRecord()">추가</button>
+            <button class="cancel" onclick="closeModal('inputModal')">
+                취소
+            </button>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- ==================== 특정인 팝업 ==================== -->
+
+<div class="modal-background" id="searchModal">
+    <div class="modal">
+
+        <h2>특정인 검색</h2>
+
+        <input
+            type="text"
+            id="searchText"
+            placeholder="닉네임 입력"
+        >
+
+        <div class="modal-buttons">
+            <button onclick="searchPerson()">검색</button>
+            <button class="cancel" onclick="closeSearch()">
+                전체 보기
+            </button>
+        </div>
+
+    </div>
+</div>
+
+
+<script>
+
+    // ==========================================
+    // 데이터
+    // ==========================================
+
+    let records = JSON.parse(
+        localStorage.getItem("arenaRecords") || "[]"
+    );
+
+    /*
+        viewTime은 "볼 시간"
+
+        실제 기록은 eventTime에 저장한다.
+
+        예:
+        현재 9월 13일 16:00
+
+        "3일 10시간 전"
+        → 9월 10일 06:00
+
+        이후 볼 시간을 9월 13일 22:00으로 바꾸면
+
+        → 3일 16시간 전
+    */
+
+    let viewTime = getKoreaNow();
+
+    let searchMode = false;
+    let searchName = "";
+
+
+    // ==========================================
+    // 한국 시간
+    // ==========================================
+
+    function getKoreaNow() {
+        const now = new Date();
+
+        const koreaString = now.toLocaleString(
+            "en-US",
+            {
+                timeZone: "Asia/Seoul"
+            }
+        );
+
+        return new Date(koreaString);
+    }
+
+
+    // ==========================================
+    // 화면에 표시할 날짜
+    // ==========================================
+
+    function formatDate(date) {
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        const hour = String(date.getHours()).padStart(2, "0");
+        const minute = String(date.getMinutes()).padStart(2, "0");
+
+        return `${year}-${month}-${day} ${hour}:${minute}`;
+    }
+
+
+    // ==========================================
+    // "3일 10시간 전" 파싱
+    // ==========================================
+
+    function parseRelativeTime(text) {
+
+        text = text.trim();
+
+        let days = 0;
+        let hours = 0;
+        let minutes = 0;
+
+        const dayMatch = text.match(/(\d+)\s*일/);
+        const hourMatch = text.match(/(\d+)\s*시간/);
+        const minuteMatch = text.match(/(\d+)\s*분/);
+
+        if (dayMatch) {
+            days = Number(dayMatch[1]);
+        }
+
+        if (hourMatch) {
+            hours = Number(hourMatch[1]);
+        }
+
+        if (minuteMatch) {
+            minutes = Number(minuteMatch[1]);
+        }
+
+        /*
+            최소 하나라도 숫자가 있어야 함
+        */
+
+        if (!dayMatch && !hourMatch && !minuteMatch) {
+            return null;
+        }
+
+        const result = new Date(getKoreaNow());
+
+        result.setTime(
+            result.getTime()
+            - days * 24 * 60 * 60 * 1000
+            - hours * 60 * 60 * 1000
+            - minutes * 60 * 1000
+        );
+
+        return result;
+    }
+
+
+    // ==========================================
+    // 실제 시간 → "3일 10시간 전"
+    // ==========================================
+
+    function getRelativeText(eventTime) {
+
+        const difference =
+            viewTime.getTime() - eventTime.getTime();
+
+        /*
+            미래라면
+            "2시간 후"
+        */
+
+        if (difference < 0) {
+
+            let totalMinutes =
+                Math.floor((-difference) / 60000);
+
+            const days =
+                Math.floor(totalMinutes / (60 * 24));
+
+            totalMinutes %= (60 * 24);
+
+            const hours =
+                Math.floor(totalMinutes / 60);
+
+            const minutes =
+                totalMinutes % 60;
+
+            let result = "";
+
+            if (days > 0) {
+                result += `${days}일 `;
+            }
+
+            if (hours > 0) {
+                result += `${hours}시간 `;
+            }
+
+            if (minutes > 0 || result === "") {
+                result += `${minutes}분 `;
+            }
+
+            return result.trim() + " 후";
+        }
+
+
+        /*
+            과거라면
+            "3일 10시간 전"
+        */
+
+        let totalMinutes =
+            Math.floor(difference / 60000);
+
+        const days =
+            Math.floor(totalMinutes / (60 * 24));
+
+        totalMinutes %= (60 * 24);
+
+        const hours =
+            Math.floor(totalMinutes / 60);
+
+        const minutes =
+            totalMinutes % 60;
+
+        let result = "";
+
+        if (days > 0) {
+            result += `${days}일 `;
+        }
+
+        if (hours > 0) {
+            result += `${hours}시간 `;
+        }
+
+        if (minutes > 0 || result === "") {
+            result += `${minutes}분 `;
+        }
+
+        return result.trim() + " 전";
+    }
+
+
+    // ==========================================
+    // 목록 출력
+    // ==========================================
+
+    function render() {
+
+        const list = document.getElementById("list");
+
+        list.innerHTML = "";
+
+        let visibleRecords = records;
+
+        /*
+            특정인 검색 중이면 해당 닉네임만
+        */
+
+        if (searchMode) {
+
+            visibleRecords = records.filter(
+                record =>
+                    record.nickname
+                    .toLowerCase()
+                    .includes(searchName.toLowerCase())
+            );
+        }
+
+
+        /*
+            가까운 순서대로 정렬
+
+            가장 가까운 사람이 맨 아래
+            → 큰 difference가 위
+            → 작은 difference가 아래
+
+            즉 eventTime이 최근일수록 아래쪽
+        */
+
+        visibleRecords.sort(
+            (a, b) =>
+                new Date(a.eventTime) - new Date(b.eventTime)
+        );
+
+
+        if (visibleRecords.length === 0) {
+
+            list.innerHTML =
+                `<div class="empty">
+                    기록이 없습니다.
+                </div>`;
+
+            return;
+        }
+
+
+        visibleRecords.forEach(record => {
+
+            const item =
+                document.createElement("div");
+
+            item.className = "item";
+
+            const left =
+                document.createElement("div");
+
+            left.className = "item-left";
+
+
+            const nickname =
+                document.createElement("div");
+
+            nickname.className = "nickname";
+            nickname.textContent = record.nickname;
+
+
+            const time =
+                document.createElement("div");
+
+            time.className = "time";
+
+            const eventDate =
+                new Date(record.eventTime);
+
+            time.textContent =
+                `${getRelativeText(eventDate)} · ${formatDate(eventDate)}`;
+
+
+            left.appendChild(nickname);
+            left.appendChild(time);
+
+
+            /*
+                X 버튼
+            */
+
+            const deleteButton =
+                document.createElement("button");
+
+            deleteButton.className = "delete";
+            deleteButton.textContent = "×";
+
+            deleteButton.onclick = function() {
+                deleteRecord(record.id);
+            };
+
+
+            item.appendChild(left);
+            item.appendChild(deleteButton);
+
+            list.appendChild(item);
+        });
+    }
+
+
+    // ==========================================
+    // 볼 시간 열기
+    // ==========================================
+
+    function openViewTime() {
+
+        const modal =
+            document.getElementById("viewModal");
+
+        const date =
+            document.getElementById("viewDate");
+
+        const clock =
+            document.getElementById("viewClock");
+
+        date.value =
+            `${viewTime.getFullYear()}-` +
+            `${String(viewTime.getMonth()+1).padStart(2,"0")}-` +
+            `${String(viewTime.getDate()).padStart(2,"0")}`;
+
+        clock.value =
+            `${String(viewTime.getHours()).padStart(2,"0")}:` +
+            `${String(viewTime.getMinutes()).padStart(2,"0")}`;
+
+        document.getElementById("viewError").textContent = "";
+
+        modal.style.display = "flex";
+    }
+
+
+    // ==========================================
+    // 볼 시간 설정
+    // ==========================================
+
+    function setViewTime() {
+
+        const date =
+            document.getElementById("viewDate").value;
+
+        const clock =
+            document.getElementById("viewClock").value;
+
+        if (!date || !clock) {
+
+            document.getElementById("viewError").textContent =
+                "날짜와 시간을 입력해주세요.";
+
+            return;
+        }
+
+        /*
+            한국 시간 기준으로 직접 생성
+        */
+
+        const parts = date.split("-");
+        const timeParts = clock.split(":");
+
+        viewTime = new Date(
+            Number(parts[0]),
+            Number(parts[1]) - 1,
+            Number(parts[2]),
+            Number(timeParts[0]),
+            Number(timeParts[1])
+        );
+
+        closeModal("viewModal");
+
+        updateViewTimeText();
+
+        render();
+    }
+
+
+    // ==========================================
+    // 볼 시간 표시
+    // ==========================================
+
+    function updateViewTimeText() {
+
+        document.getElementById("viewTimeText").textContent =
+            formatDate(viewTime);
+    }
+
+
+    // ==========================================
+    // 입력창
+    // ==========================================
+
+    function openInput() {
+
+        document.getElementById("inputText").value = "";
+
+        document.getElementById("inputError").textContent = "";
+
+        document.getElementById("inputModal").style.display = "flex";
+
+        setTimeout(() => {
+            document.getElementById("inputText").focus();
+        }, 50);
+    }
+
+
+    // ==========================================
+    // 기록 추가
+    // ==========================================
+
+    function addRecord() {
+
+        const text =
+            document.getElementById("inputText").value.trim();
+
+        /*
+            "/" 기준으로 나누기
+        */
+
+        const parts = text.split("/");
+
+        if (parts.length !== 2) {
+
+            document.getElementById("inputError").textContent =
+                "닉네임 / 시간 형식으로 입력해주세요.";
+
+            return;
+        }
+
+
+        const nickname =
+            parts[0].trim();
+
+        const relative =
+            parts[1].trim();
+
+
+        if (!nickname || !relative) {
+
+            document.getElementById("inputError").textContent =
+                "닉네임과 시간을 모두 입력해주세요.";
+
+            return;
+        }
+
+
+        const eventTime =
+            parseRelativeTime(relative);
+
+
+        if (!eventTime) {
+
+            document.getElementById("inputError").textContent =
+                "시간을 예: 3일 10시간 전 형식으로 입력해주세요.";
+
+            return;
+        }
+
+
+        /*
+            기록 저장
+        */
+
+        records.push({
+            id: Date.now(),
+            nickname: nickname,
+            eventTime: eventTime.toISOString()
+        });
+
+
+        saveRecords();
+
+        closeModal("inputModal");
+
+        /*
+            검색 상태였다면 전체 보기로
+        */
+
+        searchMode = false;
+        searchName = "";
+
+        render();
+    }
+
+
+    // ==========================================
+    // 기록 삭제
+    // ==========================================
+
+    function deleteRecord(id) {
+
+        records =
+            records.filter(
+                record => record.id !== id
+            );
+
+        saveRecords();
+
+        render();
+    }
+
+
+    // ==========================================
+    // 특정인 검색
+    // ==========================================
+
+    function openSearch() {
+
+        document.getElementById("searchText").value = "";
+
+        document.getElementById("searchModal").style.display = "flex";
+
+        setTimeout(() => {
+            document.getElementById("searchText").focus();
+        }, 50);
+    }
+
+
+    function searchPerson() {
+
+        const name =
+            document.getElementById("searchText").value.trim();
+
+        if (!name) {
+            return;
+        }
+
+        searchMode = true;
+        searchName = name;
+
+        closeModal("searchModal");
+
+        render();
+    }
+
+
+    // ==========================================
+    // 전체 보기
+    // ==========================================
+
+    function closeSearch() {
+
+        searchMode = false;
+        searchName = "";
+
+        closeModal("searchModal");
+
+        render();
+    }
+
+
+    // ==========================================
+    // 팝업 닫기
+    // ==========================================
+
+    function closeModal(id) {
+
+        document.getElementById(id).style.display = "none";
+    }
+
+
+    // ==========================================
+    // 저장
+    // ==========================================
+
+    function saveRecords() {
+
+        localStorage.setItem(
+            "arenaRecords",
+            JSON.stringify(records)
+        );
+    }
+
+
+    // ==========================================
+    // 엔터키
+    // ==========================================
+
+    document.getElementById("inputText")
+        .addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter") {
+                addRecord();
+            }
+
+        });
+
+
+    document.getElementById("searchText")
+        .addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter") {
+                searchPerson();
+            }
+
+        });
+
+
+    // ==========================================
+    // 시작
+    // ==========================================
+
+    updateViewTimeText();
+    render();
+
+</script>
+
+</body>
+</html>
+```
